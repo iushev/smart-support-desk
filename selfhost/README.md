@@ -60,6 +60,51 @@ hometech-app, hometech-n8n ──► hometech-postgres (мрежа `backend`, in
 5. Създай служител: `docker exec -it hometech-app node scripts/create-staff.mjs <email> "<име>"`.
 6. Бекъп: добави cron за `scripts/backup.sh` и провери възстановяването с `scripts/restore-test.sh`.
 
+## Проверено на сървъра (64.227.122.57)
+
+| Проверка | Резултат |
+|---|---|
+| Тестовите сценарии от Приложение В (+ английски и руски) през `https://app.hometech.aris-soft.eu` | Всички 12 дават очакваното правило: R1–R8, injection → `security_log`, отговорите са на немски и руски. `error_log` е празен. |
+| WF-1 два пъти | `kb.kb_documents` = 10 парчета, 3072 измерения, без дубликати |
+| n8n webhook без header / с грешен header | 403 / 403 |
+| Rate limit на `/api/track` | 11-ата заявка в минутата → 429 |
+| Служебни API без вход (`/api/tickets/stream`, `PATCH /api/tickets/:id`) | 401 |
+| Публична регистрация | `EMAIL_PASSWORD_SIGN_UP_DISABLED` |
+| JavaScript в браузъра | няма адрес на n8n, webhook, header или ключ |
+| Контейнери | `hometech-app` като `nextjs` (read-only FS, `cap_drop: ALL`), `hometech-n8n` като `node`. Postgres е без публикуван порт. NPM и Portainer са съществуващи и работят като root, както изискват image-ите им. |
+| Root вход по SSH | отказан; `PermitRootLogin no` |
+| Бекъп | `backup.sh` и `restore-test.sh`: броят редове съвпада във всички таблици. Cron всеки ден в 03:15. |
+
+**Отклонение:** заданието иска порт 81 (админ панелът на NPM) да е затворен и да се стига до него само през SSH тунел. Тук NPM вече беше настроен и панелът му се ползва директно, затова 81 е отворен **само за моето IP** в Cloud Firewall, както 22 и 9443. Виж [docs/firewall.md](docs/firewall.md).
+
+## Code Review и CSO
+
+**Code Review** (`/code-review` върху `selfhost/`), 5 находки:
+
+| # | Находка | Действие |
+|---|---|---|
+| 1 | Глобален pg parser превръщаше `timestamptz` в низ, а Better Auth сравнява `expiresAt < new Date()`. Изтекли сесии оставаха валидни. | **Поправено.** Parser-ът е махнат и датите се конвертират само в `tickets-repo.ts`. Проверено: изтекла сесия → 401 / пренасочване към вход. |
+| 2 | Всеки SSE поток държеше връзка от pool-а (max 10). При около 10 отворени табла приложението блокираше. | **Поправено.** Една споделена `LISTEN` връзка се разпраща към всички потоци (`lib/ticket-events.ts`). Проверено: 15 потока, `/api/health` отговаря за 6 ms и всички 15 получават събитието. |
+| 3 | `create-staff` отчиташе „Updated“ без да зададе парола, ако липсва credential ред. | **Поправено.** |
+| 4 | Зависимостите на скриптовете в image-а се инсталираха без lockfile. | **Поправено.** Използва се `npm ci` с lockfile. |
+| 5 | Смяна на статус от таблото презаписва `handled_by`. | Оставено (наследено от `web/`); описано в ограниченията на основния README. |
+
+**CSO одит** (daily mode, праг 8/10): **0 находки**, без критични. Проверени са:
+- тайни в историята на git;
+- `.env` файлове в репото;
+- зависимости: `npm audit` = 0, няма install скриптове, lockfile-ове има;
+- GitHub Actions: всички actions са закачени за SHA, няма `pull_request_target`, правата са минимални;
+- Dockerfile: `USER nextjs`, без тайни в image-а;
+- webhook: Header Auth;
+- LLM: текстът на клиента е само в потребителското съобщение, има injection филтър и изходът се показва като текст;
+- OWASP: параметризиран SQL, проверка на сесията на сървъра за всеки служебен route.
+
+Под прага (за информация):
+- порт 8000 (Portainer Edge) се вижда отвън, най-добре е да се затвори във firewall-а;
+- порт 81 е отворен само за моето IP (горе);
+- `/api/track` разчита на последователен номер плюс имейл;
+- няма CODEOWNERS (едноличен проект).
+
 ## Release
 - Merge в `main` пуска GitHub Actions. Те билдват image-а и го публикуват в `ghcr.io/iushev/smart-support-desk-app` с тагове `1.0.<run>`, `sha-…` и `latest`.
 - Автоматичен deploy няма.

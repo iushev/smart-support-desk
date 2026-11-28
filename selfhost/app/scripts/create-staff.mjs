@@ -43,10 +43,18 @@ try {
   let userId = existing.rows[0]?.id;
   if (userId) {
     await client.query('update "user" set name = $2, role = $3, "updatedAt" = now() where id = $1', [userId, name, role]);
-    await client.query(
+    const res = await client.query(
       `update "account" set password = $2, "updatedAt" = now() where "userId" = $1 and "providerId" = 'credential'`,
       [userId, hash],
     );
+    if (res.rowCount === 0) {
+      // user exists without a password login yet – add the credential account
+      await client.query(
+        `insert into "account" (id, "accountId", "providerId", "userId", password, "updatedAt")
+         values ($1, $2, 'credential', $2, $3, now())`,
+        [randomUUID(), userId, hash],
+      );
+    }
     console.log(`Updated staff account ${email} (${role}).`);
   } else {
     userId = randomUUID();
