@@ -4,24 +4,13 @@
     {
       "parameters": {
         "content": "## Error Workflow\nИзбери го в **Settings → Error workflow** на WF-1, WF-2 и WF-3.\nЗаписва грешката в `error_log` и праща известие по Gmail. Смени `notify_email` в **Config**.",
-        "width": 520,
         "height": 180,
+        "width": 520,
         "color": 7
       },
-      "id": "564188e1-eff1-5b79-8fc4-20a2f4086e35",
+      "id": "ce57f69b-22c9-4057-9c14-0582e8b80f2e",
       "name": "Note",
       "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -120,
-        -280
-      ]
-    },
-    {
-      "parameters": {},
-      "id": "5b5d14d7-0a3b-5cf7-a7c9-fbcd93225f86",
-      "name": "Error Trigger",
-      "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
         0,
@@ -29,27 +18,38 @@
       ]
     },
     {
+      "parameters": {},
+      "id": "35b1f40b-2f60-470b-9cc1-17f6f07500fc",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        128,
+        288
+      ]
+    },
+    {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "5e68f201-237b-5038-92e6-d3ecee21ea51",
+              "id": "b9ca4776-4ef6-45fa-af69-b48010e883ca",
               "name": "notify_email",
               "value": "support-lead@example.com",
               "type": "string"
             }
           ]
         },
-        "options": {},
-        "includeOtherFields": true
+        "includeOtherFields": true,
+        "options": {}
       },
-      "id": "bab0feae-9b67-5216-a8c1-faac6b489bbe",
+      "id": "4ee2951e-12c6-4839-9eea-22b52af979be",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        220,
-        0
+        336,
+        288
       ]
     },
     {
@@ -84,24 +84,24 @@
           ]
         }
       },
-      "id": "7db136e2-e7b2-53d2-be59-932ee5e09f4a",
+      "id": "0ed3878c-50a3-43ce-9cc3-233536035a04",
       "name": "Log to error_log",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [
-        440,
-        0
+        560,
+        288
       ],
-      "credentials": {
-        "supabaseApi": {
-          "id": "",
-          "name": "Supabase HomeTech (service role)"
-        }
-      },
-      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "supabaseApi": {
+          "id": "AG8Q5EwsiwOeXeGi",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -113,25 +113,27 @@
           "appendAttribution": false
         }
       },
-      "id": "922679b7-401a-5562-8d09-2e3e67717dab",
+      "id": "bbe21e88-0184-4c01-96fc-f46205f7dbbb",
       "name": "Notify by email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        660,
-        0
+        784,
+        288
       ],
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "",
-          "name": "Gmail HomeTech"
-        }
-      },
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 3000,
+      "webhookId": "a2d2b862-aa06-4373-a0b6-32b16160f71d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "S8lsjt25vUwseCzN",
+          "name": "Gmail account"
+        }
+      }
     }
   ],
+  "pinData": {},
   "connections": {
     "Error Trigger": {
       "main": [
@@ -167,14 +169,21 @@
       ]
     }
   },
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "saveManualExecutions": true
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Sofia",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
   },
-  "pinData": {},
-  "active": false,
-  "tags": [],
+  "versionId": "8f7f63d9-e2d6-413a-83cd-7594a11d45f0",
   "meta": {
-    "templateCredsSetupCompleted": false
-  }
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cec54367f56f072428be00a960138f4d4bb93aef8d6d305632104a02730680b1"
+  },
+  "nodeGroups": [],
+  "id": "R2XWsEXfvFHQaQo0",
+  "tags": []
 }
