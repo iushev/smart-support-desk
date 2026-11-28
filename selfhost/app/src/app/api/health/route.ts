@@ -1,0 +1,14 @@
+import { pool } from "@/lib/db";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// Container healthcheck: the app is up and can reach Postgres. Returns no data.
+export async function GET() {
+  try {
+    await pool.query("select 1");
+    return Response.json({ ok: true });
+  } catch {
+    return Response.json({ ok: false }, { status: 503 });
+  }
+}

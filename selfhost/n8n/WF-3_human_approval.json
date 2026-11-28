@@ -1,0 +1,375 @@
+{
+  "name": "HomeTech WF-3 – Human approval (self-hosted)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-3 Човешко одобрение\nИзвиква се от WF-2 за запитвания `Waiting for approval`. Gmail **Send and Wait** с форма: решение, редактиран отговор, коментар.\nОдобри → `Approved & sent` + имейл до клиента. Откажи → `Rejected` (без имейл; служителят се свързва ръчно).\n\nСмени `approver_email` в **Config**.",
+        "height": 220,
+        "width": 560,
+        "color": 7
+      },
+      "id": "cb2451d7-b4d8-4571-993b-e999489df0dd",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "29c81726-0a54-4dc0-a299-8a1c3f3fd6fa",
+      "name": "When called by WF-2",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        128,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a9c69215-3ebd-443b-897e-bcc202051278",
+              "name": "approver_email",
+              "value": "support-lead@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "dd762830-efbc-40c0-90b0-52954d99301e",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        336,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $json.approver_email }}",
+        "subject": "=[{{ $json.urgency }}] Одобрение за {{ $json.ticket_number }} – {{ $json.rule_applied }}",
+        "message": "=Запитване {{ $json.ticket_number }} чака одобрение.\n\nКлиент: {{ $json.customer_name }} <{{ $json.customer_email }}>\nПоръчка: {{ $json.order_number }}\nОтдел: {{ $json.department }} | Спешност: {{ $json.urgency }} | Настроение: {{ $json.sentiment }} ({{ $json.sentiment_strength }})\nПравило: {{ $json.rule_applied }} – {{ $json.status_reason }}\n{{ $json.refund_requested ? 'Поискано връщане на пари: €' + $json.refund_amount : '' }}\n\nСъобщение на клиента:\n{{ $json.message }}\n\nAI резюме: {{ $json.ai_summary }}\n\nAI чернова на отговора:\n{{ $json.ai_draft_reply }}\n\nОтворете формата, изберете решение и (по желание) редактирайте отговора. Ако полето за отговор е празно, при одобрение се изпраща AI черновата.",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Решение",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Одобри"
+                  },
+                  {
+                    "option": "Откажи"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Отговор до клиента",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Коментар",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {
+          "messageButtonLabel": "Прегледай и реши",
+          "responseFormTitle": "Решение по запитване"
+        }
+      },
+      "id": "df4dc82c-a715-48de-a033-42589ac80ed5",
+      "name": "Ask for approval",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        320
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "66bebf53-3c1b-45e5-9bab-39b81b07828b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// WF-3 \"Read decision\" (Run Once for Each Item)\n// Normalizes the Gmail \"Send and Wait\" custom-form response.\nconst ticket = $('When called by WF-2').item.json;\nconst cfg = $('Config').item.json;\nconst form = $json.data ?? $json;\n\nconst pick = (...keys) => {\n  for (const k of keys) {\n    const v = form[k];\n    if (typeof v === 'string' && v.trim()) return v.trim();\n  }\n  return '';\n};\n\nconst decision = pick('Решение', 'decision');\nconst approved = /^одобр|^approve/i.test(decision);\nconst edited = pick('Отговор до клиента', 'reply');\nconst comment = pick('Коментар', 'comment');\nconst finalReply = edited || ticket.ai_draft_reply || '';\n\nreturn {\n  json: {\n    id: ticket.id,\n    ticket_number: ticket.ticket_number,\n    customer_email: ticket.customer_email,\n    approved: approved && finalReply.length > 0,\n    status: approved && finalReply.length > 0 ? 'Approved & sent' : 'Rejected',\n    final_reply: approved ? finalReply : null,\n    handled_by: cfg.approver_email,\n    status_reason: [\n      ticket.status_reason,\n      approved ? 'Одобрено от служител.' : 'Отказано от служител.',\n      edited ? 'Отговорът е редактиран.' : null,\n      comment ? `Коментар: ${comment}` : null,\n      approved && !finalReply ? 'Няма текст на отговора – маркирано като отказано.' : null,\n    ]\n      .filter(Boolean)\n      .join(' '),\n  },\n};\n"
+      },
+      "id": "d0152e7b-c12a-4a0f-9f88-d377e367b26f",
+      "name": "Read decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cdf2c62c-5550-5aab-b091-f36c359d1ef8",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "2f19707e-5a30-5a55-a8b8-06a0e1bfdb38",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "53e4da30-e127-5542-98b2-5292be83ce86",
+              "name": "final_reply",
+              "value": "={{ $json.final_reply }}",
+              "type": "string"
+            },
+            {
+              "id": "c8ca0ae5-2e7c-57de-9d7b-e12c56989cf3",
+              "name": "handled_by",
+              "value": "={{ $json.handled_by }}",
+              "type": "string"
+            },
+            {
+              "id": "fe4837bc-00f8-57bf-9041-4bca66419344",
+              "name": "status_reason",
+              "value": "={{ $json.status_reason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1518e224-88ab-57af-812b-85678138f47d",
+      "name": "Update ticket (columns)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        968,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tickets",
+          "mode": "list",
+          "cachedResultName": "tickets"
+        },
+        "options": {},
+        "operation": "update",
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "d374a2e1-2130-503b-a22b-aefdfe6c30d4",
+      "name": "Update ticket",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1008,
+        320
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres HomeTech (n8n_app)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3ac8e23b-be25-4298-b9a1-3d1ef29f3486",
+              "leftValue": "={{ $('Read decision').item.json.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "84448643-6112-43da-98c3-cec53c12c2d5",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1216,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Read decision').item.json.customer_email }}",
+        "subject": "=HomeTech поддръжка – запитване {{ $('Read decision').item.json.ticket_number }}",
+        "emailType": "text",
+        "message": "={{ $('Read decision').item.json.final_reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1a4b6899-7eb4-43f6-a2c2-f69d4cc4d6c1",
+      "name": "Email reply to customer",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        224
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "webhookId": "0b2f3325-fea4-4ae0-a200-21614ef1982c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When called by WF-2": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Ask for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for approval": {
+      "main": [
+        [
+          {
+            "node": "Read decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read decision": {
+      "main": [
+        [
+          {
+            "node": "Update ticket (columns)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update ticket": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Email reply to customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update ticket (columns)": {
+      "main": [
+        [
+          {
+            "node": "Update ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true,
+    "timezone": "Europe/Sofia"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}
