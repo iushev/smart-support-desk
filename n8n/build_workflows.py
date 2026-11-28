@@ -36,6 +36,15 @@ def prompt(name):
     return (SRC / "prompts" / name).read_text(encoding="utf-8").strip()
 
 
+_seq = [0]
+
+
+def rid():
+    """Deterministic id for conditions/assignments so rebuilds give stable diffs."""
+    _seq[0] += 1
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"hometech/seq/{_seq[0]}"))
+
+
 def nid(name):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"hometech/{name}"))
 
@@ -84,7 +93,7 @@ class WF:
 
 def cond(left, op_type, operation, right=None, single=False):
     c = {
-        "id": str(uuid.uuid4()),
+        "id": rid(),
         "leftValue": left,
         "rightValue": "" if right is None else right,
         "operator": {"type": op_type, "operation": operation},
@@ -117,7 +126,7 @@ def set_node(wf, name, pos, fields, include_other=False):
     params = {
         "assignments": {
             "assignments": [
-                {"id": str(uuid.uuid4()), "name": k, "value": v, "type": t} for k, v, t in fields
+                {"id": rid(), "name": k, "value": v, "type": t} for k, v, t in fields
             ]
         },
         "options": {},
@@ -435,7 +444,11 @@ def build_wf2():
         (2440, y),
         {
             "inputText": "={{ $json.message }}",
-            "options": {"categories": "Positive, Neutral, Negative", "includeDetailedResults": True},
+            "options": {
+                "categories": "Positive, Neutral, Negative",
+                "includeDetailedResults": True,
+                "systemPromptTemplate": prompt("sentiment_system.md"),
+            },
         },
         **RETRY,
     )

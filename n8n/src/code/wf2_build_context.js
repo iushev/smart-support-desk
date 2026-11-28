@@ -23,8 +23,19 @@ const monthsSince =
   (t.getUTCDate() < p.getUTCDate() ? 1 : 0);
 const warrantyEnd = Date.UTC(p.getUTCFullYear(), p.getUTCMonth() + 24, p.getUTCDate());
 
+// Deterministic reply-language hint so the agent does not default to the handbook's Bulgarian.
+const msg = String(input.message);
+const letters = msg.match(/\p{L}/gu) ?? [];
+const cyr = letters.filter((ch) => /\p{Script=Cyrillic}/u.test(ch)).length;
+let replyLanguage = 'en';
+if (letters.length && cyr / letters.length > 0.5) replyLanguage = 'bg';
+else if (/[äöüß]|\b(ich|ist|mein|meine|nicht|und|wo|warum|bitte|paket|danke)\b/i.test(msg)) replyLanguage = 'de';
+const LANGUAGE_NAMES = { bg: 'Bulgarian', de: 'German', en: 'English' };
+
 return {
   json: {
+    reply_language: replyLanguage,
+    reply_language_name: LANGUAGE_NAMES[replyLanguage],
     name: input.name,
     first_name: String(input.name).trim().split(/\s+/)[0],
     email: input.email,

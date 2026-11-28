@@ -35,7 +35,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "a9c69215-3ebd-443b-897e-bcc202051278",
+              "id": "6d06ed95-3cfe-521f-809c-dd7b0611d1e0",
               "name": "approver_email",
               "value": "support-lead@example.com",
               "type": "string"
@@ -191,7 +191,7 @@
           },
           "conditions": [
             {
-              "id": "3ac8e23b-be25-4298-b9a1-3d1ef29f3486",
+              "id": "5624908f-8b1d-5cdc-ae5b-72c09e444486",
               "leftValue": "={{ $('Read decision').item.json.approved }}",
               "rightValue": "",
               "operator": {

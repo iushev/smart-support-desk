@@ -57,12 +57,20 @@ if (s.category === 'Negative' && (s.strength ?? 0) >= NEGATIVE_STRENGTH_THRESHOL
       : `Отдел ${ctx.department} не се отговаря автоматично – нужен е служител.`;
 }
 
-// Never auto-send an empty reply.
+// Never auto-send an empty reply or a reply in the wrong language.
 const draft = typeof ai.draft_reply === 'string' ? ai.draft_reply.trim() : '';
-if ((status === 'Auto-answered' || status === 'Rejected') && !draft) {
-  reason = `${rule} изисква автоматичен отговор, но AI черновата е празна – ${reason}`;
-  rule = 'R8';
-  status = 'Manual review';
+const draftLetters = draft.match(/\p{L}/gu) ?? [];
+const draftCyrRatio = draftLetters.length
+  ? draftLetters.filter((ch) => /\p{Script=Cyrillic}/u.test(ch)).length / draftLetters.length
+  : 0;
+const wrongLanguage = ctx.reply_language === 'bg' ? draftCyrRatio < 0.5 : draftCyrRatio > 0.2;
+if (status === 'Auto-answered' || status === 'Rejected') {
+  const problem = !draft ? 'AI черновата е празна' : wrongLanguage ? `AI черновата не е на езика на клиента (${ctx.reply_language})` : null;
+  if (problem) {
+    reason = `${rule} изисква автоматичен отговор, но ${problem} – ${reason}`;
+    rule = 'R8';
+    status = 'Manual review';
+  }
 }
 
 const urgency = rule === 'R6' ? 'High' : s.category === 'Negative' || refund || defect ? 'Medium' : 'Low';
@@ -74,7 +82,7 @@ return {
     customer_name: ctx.name,
     customer_email: ctx.email,
     message: ctx.message,
-    language: typeof ai.language === 'string' ? ai.language.slice(0, 10) : null,
+    language: typeof ai.language === 'string' ? ai.language.slice(0, 10) : ctx.reply_language,
     department: ctx.department,
     sentiment: s.category ?? null,
     sentiment_strength: s.strength ?? null,

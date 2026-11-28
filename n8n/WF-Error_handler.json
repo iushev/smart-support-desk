@@ -33,7 +33,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "b9ca4776-4ef6-45fa-af69-b48010e883ca",
+              "id": "5e68f201-237b-5038-92e6-d3ecee21ea51",
               "name": "notify_email",
               "value": "support-lead@example.com",
               "type": "string"
