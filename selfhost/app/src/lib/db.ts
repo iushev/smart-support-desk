@@ -1,11 +1,11 @@
 import "server-only";
 import { Pool, types } from "pg";
 
-// Return values in the same shape the UI already uses (it was written against PostgREST JSON):
-// numeric -> number, timestamptz/date -> ISO strings.
+// Only types the auth library never uses are changed globally: numeric -> number and
+// date -> "YYYY-MM-DD". timestamptz stays a Date (Better Auth compares session.expiresAt
+// with `new Date()`); ticket timestamps are turned into ISO strings in tickets-repo.ts.
 types.setTypeParser(1700, (v) => (v === null ? null : Number(v))); // numeric
-types.setTypeParser(1184, (v) => (v === null ? null : new Date(v).toISOString())); // timestamptz
-types.setTypeParser(1082, (v) => v); // date stays "YYYY-MM-DD"
+types.setTypeParser(1082, (v) => v); // date
 
 // One pool per server process. Connects as the least-privileged `app_user` role
 // (see selfhost/db/init/04_grants.sql). Nothing connects until the first query,

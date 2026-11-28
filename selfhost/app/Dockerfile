@@ -10,8 +10,8 @@ RUN npm ci --ignore-scripts
 
 FROM ${NODE_IMAGE} AS scripts-deps
 WORKDIR /scripts
-COPY scripts/package.json ./
-RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund
+COPY scripts/package.json scripts/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
