@@ -1,0 +1,180 @@
+{
+  "name": "HomeTech WF-Error – Error handler",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Error Workflow\nИзбери го в **Settings → Error workflow** на WF-1, WF-2 и WF-3.\nЗаписва грешката в `error_log` и праща известие по Gmail. Смени `notify_email` в **Config**.",
+        "width": 520,
+        "height": 180,
+        "color": 7
+      },
+      "id": "564188e1-eff1-5b79-8fc4-20a2f4086e35",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -120,
+        -280
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "5b5d14d7-0a3b-5cf7-a7c9-fbcd93225f86",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b9ca4776-4ef6-45fa-af69-b48010e883ca",
+              "name": "notify_email",
+              "value": "support-lead@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "bab0feae-9b67-5216-a8c1-faac6b489bbe",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "error_log",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "={{ $json.workflow?.name }}"
+            },
+            {
+              "fieldId": "workflow_id",
+              "fieldValue": "={{ $json.workflow?.id }}"
+            },
+            {
+              "fieldId": "node_name",
+              "fieldValue": "={{ $json.execution?.lastNodeExecuted ?? $json.trigger?.error?.node?.name }}"
+            },
+            {
+              "fieldId": "error_message",
+              "fieldValue": "={{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'Unknown error' }}"
+            },
+            {
+              "fieldId": "execution_id",
+              "fieldValue": "={{ $json.execution?.id }}"
+            },
+            {
+              "fieldId": "execution_url",
+              "fieldValue": "={{ $json.execution?.url }}"
+            }
+          ]
+        }
+      },
+      "id": "7db136e2-e7b2-53d2-be59-932ee5e09f4a",
+      "name": "Log to error_log",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "",
+          "name": "Supabase HomeTech (service role)"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Config').item.json.notify_email }}",
+        "subject": "=[n8n грешка] {{ $('Config').item.json.workflow?.name }}",
+        "emailType": "text",
+        "message": "=Workflow: {{ $('Config').item.json.workflow?.name }}\nНод: {{ $('Config').item.json.execution?.lastNodeExecuted }}\nГрешка: {{ $('Config').item.json.execution?.error?.message }}\nИзпълнение: {{ $('Config').item.json.execution?.url }}\nВреме: {{ $now.setZone('Europe/Sofia').toFormat('yyyy-MM-dd HH:mm:ss') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "922679b7-401a-5562-8d09-2e3e67717dab",
+      "name": "Notify by email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail HomeTech"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Log to error_log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to error_log": {
+      "main": [
+        [
+          {
+            "node": "Notify by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "active": false,
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

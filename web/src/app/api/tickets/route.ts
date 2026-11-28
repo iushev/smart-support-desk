@@ -14,6 +14,10 @@ type N8nResponse = {
 };
 
 const ERRORS: Record<string, { status: number; field?: string; message: string }> = {
+  INVALID_INPUT: {
+    status: 400,
+    message: "Моля, попълнете всички полета с валидни данни.",
+  },
   ORDER_NOT_FOUND: {
     status: 422,
     field: "orderNumber",
