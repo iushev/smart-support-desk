@@ -6,3 +6,5 @@ docs/.~lock.*
 node_modules/
 .vercel
 .env*
+
+test-user.*
