@@ -18,7 +18,7 @@ PoC на система за поддръжка за онлайн магазин
 
 | Слой | Технология | Отговорност |
 |---|---|---|
-| Фронтенд | Next.js 15 (App Router, TypeScript, Tailwind), Vercel | Публична форма, проследяване, служебно табло. API routes `/api/tickets` и `/api/track` работят само на сървъра. |
+| Фронтенд | Next.js 16 (App Router, Turbopack, TypeScript, Tailwind), React 19, Vercel | Публична форма, проследяване, служебно табло. API routes `/api/tickets` и `/api/track` работят само на сървъра. |
 | Бизнес логика | n8n (self-hosted) | Проверка на поръчката, injection филтър, AI триаж, RAG отговор, правила R1–R8, човешко одобрение, имейли, Error Workflow. |
 | Данни | Supabase: Postgres + pgvector, Auth, Realtime | Поръчки, запитвания, вектори на наръчника, логове, вход на служители. |
 | AI | OpenAI `gpt-4.1-mini`, `text-embedding-3-large` (3072 dims) | Sentiment, Text Classifier, injection guard, AI Agent. |
@@ -167,7 +167,7 @@ Error Workflow е проверен на практика: изтекъл Gmail c
   - Error output на AI Agent: записва в `error_log` и пуска запитването за ръчен преглед.
   - Stop and Error при неуспешен запис в `tickets`.
   - Error Workflow с известие по имейл.
-- **Зависимости.** Next.js е обновен от 15.5.4 до 15.5.29, след като Vercel блокира деплоя заради известна уязвимост. `npm audit` още показва `postcss`, вграден в Next.js. Поправката изисква Next.js 16; засяга само build-а на собствения ни CSS.
+- **Зависимости.** Vercel блокира първия деплой заради известна уязвимост в Next.js 15.5.4. Проектът първо е обновен до 15.5.29, после до Next.js 16.4.6 и React 19.3. `npm audit` показва 0 уязвимости. В Next.js 16 `middleware.ts` е преименуван на `proxy.ts`, а ESLint ползва директно flat config-а на `eslint-config-next`.
 
 ## Резултати от `/code-review` и `/security-review`
 

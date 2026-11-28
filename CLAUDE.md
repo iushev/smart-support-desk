@@ -6,7 +6,7 @@
 - Одобрен план и обхват: `docs/plan.md`. Бонусът (собствен сървър) и extras като снимка, асистент, reranking и дневен отчет **не** влизат в обхвата.
 
 ## Структура
-- `web/` – Next.js 15 (App Router, TS, Tailwind 4), деплой във Vercel с Root Directory `web`.
+- `web/` – Next.js 16 (App Router, Turbopack, TS, Tailwind 4), деплой във Vercel с Root Directory `web`. Защитата на `/dashboard` е в `src/proxy.ts` (в Next.js 16 това е бившият `middleware.ts`).
   - `src/app/api/tickets` – проксира формата към n8n WF-2 (тайният header е само на сървъра).
   - `src/app/api/track` – проследяване по номер и имейл; ползва `SUPABASE_SECRET_KEY` на сървъра.
   - `src/app/dashboard` – служебно табло (Supabase Auth + Realtime).
