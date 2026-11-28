@@ -7,21 +7,17 @@
 | `WF-3_human_approval.json` | HomeTech WF-3 – Human approval | Execute Workflow (от WF-2) | Праща Gmail Send and Wait с форма (решение, редактиран отговор, коментар). После обновява запитването и при одобрение праща имейл на клиента. |
 | `WF-Error_handler.json` | HomeTech WF-Error – Error handler | Error Trigger | Записва грешката в `error_log` и праща известие по Gmail. |
 
-JSON-ите се генерират от `src/` (код на Code нодовете, промптове, наръчник):
+JSON файловете са **експорти от n8n**, тоест актуалното състояние на workflow-ите. В `src/` са кодът на Code нодовете, промптовете и наръчникът като отделни файлове за четене.
 
-```bash
-python3 n8n/build_workflows.py
-```
+Първата версия е генерирана с `python3 n8n/build_workflows.py`. **Не го пускай върху тези файлове:** ще замени експортите с версия без доработките, направени в n8n. При промяна редактирай workflow-а в n8n и го експортирай наново тук.
 
-Редактирай файловете в `src/` и генерирай наново. Ако промениш workflow в n8n, експортирай го обратно тук.
-
-## Credentials (създай ги в n8n с тези имена)
+## Credentials (имената в експортите)
 | Име | Тип | Стойност |
 |---|---|---|
-| `Supabase HomeTech (service role)` | Supabase API | Host `https://ohzrupodwjhcnamoqpcg.supabase.co` + secret (service role) ключ |
-| `OpenAI HomeTech` | OpenAI | API ключ |
-| `Gmail HomeTech` | Gmail OAuth2 | Gmail акаунтът, от който тръгват имейлите |
-| `HomeTech Webhook Header` | Header Auth | Name `X-Webhook-Secret`, Value = `N8N_WEBHOOK_SECRET` от Vercel |
+| `Supabase account` | Supabase API | Host `https://ohzrupodwjhcnamoqpcg.supabase.co` + secret (service role) ключ |
+| `OpenAI account` | OpenAI | API ключ |
+| `Gmail account` | Gmail OAuth2 | Gmail акаунтът, от който тръгват имейлите |
+| `Header Auth account` | Header Auth | Name `X-Webhook-Secret`, Value = `N8N_WEBHOOK_SECRET` от Vercel |
 
 Ключовете стоят само в Credentials, не в нодовете, затова не попадат в експорта.
 
