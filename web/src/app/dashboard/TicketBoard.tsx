@@ -27,9 +27,12 @@ export function TicketBoard({ initialTickets }: { initialTickets: Ticket[] }) {
   useEffect(() => {
     const supabase = createClient();
     let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
 
     (async () => {
       const { data } = await supabase.auth.getSession();
+      // The component may have unmounted while getSession was pending (Strict Mode, fast navigation).
+      if (cancelled) return;
       if (data.session) supabase.realtime.setAuth(data.session.access_token);
 
       channel = supabase
@@ -52,6 +55,7 @@ export function TicketBoard({ initialTickets }: { initialTickets: Ticket[] }) {
     })();
 
     return () => {
+      cancelled = true;
       if (channel) supabase.removeChannel(channel);
     };
   }, []);

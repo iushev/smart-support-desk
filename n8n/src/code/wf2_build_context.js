@@ -28,9 +28,16 @@ const msg = String(input.message);
 const letters = msg.match(/\p{L}/gu) ?? [];
 const cyr = letters.filter((ch) => /\p{Script=Cyrillic}/u.test(ch)).length;
 let replyLanguage = 'en';
-if (letters.length && cyr / letters.length > 0.5) replyLanguage = 'bg';
-else if (/[äöüß]|\b(ich|ist|mein|meine|nicht|und|wo|warum|bitte|paket|danke)\b/i.test(msg)) replyLanguage = 'de';
-const LANGUAGE_NAMES = { bg: 'Bulgarian', de: 'German', en: 'English' };
+if (letters.length && cyr / letters.length > 0.5) {
+  // Cyrillic is not always Bulgarian: letters that Bulgarian does not use identify the others.
+  if (/[ыэё]/i.test(msg)) replyLanguage = 'ru';
+  else if (/[іїєґ]/i.test(msg)) replyLanguage = 'uk';
+  else if (/[ђјљњћџ]/i.test(msg)) replyLanguage = 'sr';
+  else replyLanguage = 'bg';
+} else if (/[äöüß]|\b(ich|ist|mein|meine|nicht|und|wo|warum|bitte|paket|danke)\b/i.test(msg)) {
+  replyLanguage = 'de';
+}
+const LANGUAGE_NAMES = { bg: 'Bulgarian', ru: 'Russian', uk: 'Ukrainian', sr: 'Serbian', de: 'German', en: 'English' };
 
 return {
   json: {

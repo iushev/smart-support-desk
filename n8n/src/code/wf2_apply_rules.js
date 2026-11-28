@@ -63,7 +63,16 @@ const draftLetters = draft.match(/\p{L}/gu) ?? [];
 const draftCyrRatio = draftLetters.length
   ? draftLetters.filter((ch) => /\p{Script=Cyrillic}/u.test(ch)).length / draftLetters.length
   : 0;
-const wrongLanguage = ctx.reply_language === 'bg' ? draftCyrRatio < 0.5 : draftCyrRatio > 0.2;
+const CYRILLIC_LANGS = { bg: null, ru: /[ыэё]/i, uk: /[іїє]/i, sr: /[ђјљњћџ]/i };
+let wrongLanguage;
+if (ctx.reply_language in CYRILLIC_LANGS) {
+  const marker = CYRILLIC_LANGS[ctx.reply_language];
+  wrongLanguage =
+    draftCyrRatio < 0.5 ||
+    (marker ? !marker.test(draft) : /[ыэёіїєђјљњћџ]/i.test(draft)); // e.g. a Bulgarian draft for a Russian message
+} else {
+  wrongLanguage = draftCyrRatio > 0.2;
+}
 if (status === 'Auto-answered' || status === 'Rejected') {
   const problem = !draft ? 'AI черновата е празна' : wrongLanguage ? `AI черновата не е на езика на клиента (${ctx.reply_language})` : null;
   if (problem) {
