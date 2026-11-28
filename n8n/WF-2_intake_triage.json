@@ -1704,7 +1704,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": true
   },
-  "versionId": "75c39cb6-82ce-4041-8a54-58d55ad81117",
+  "versionId": "90698e82-2482-4408-a2f4-dcc5e60b16de",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "cec54367f56f072428be00a960138f4d4bb93aef8d6d305632104a02730680b1"
