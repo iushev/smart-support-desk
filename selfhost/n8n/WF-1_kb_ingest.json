@@ -1,0 +1,251 @@
+{
+  "name": "HomeTech WF-1 – KB ingest (self-hosted)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-1 Зареждане на базата знания\nИзтрива всички парчета с `metadata.source = hometech-handbook` и ги зарежда наново → повторното пускане **не** създава дубликати.\n\nEmbeddings: `text-embedding-3-large` (3072) – същият модел като в WF-2.",
+        "height": 200,
+        "width": 520,
+        "color": 7
+      },
+      "id": "2fa57c47-5efe-4290-b689-5cd10c4df2f3",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "69fe1381-c8b6-4dcb-9d27-47f7dfd78a71",
+      "name": "Run ingest",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        128,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "delete from kb.kb_documents where metadata->>'source' = 'hometech-handbook'",
+        "options": {}
+      },
+      "id": "3c5f9f28-a06b-5764-b79d-8eb0415c003d",
+      "name": "Delete old handbook chunks",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        336,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres HomeTech (n8n_app)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// WF-1 \"Handbook sections\" (Run Once for All Items)\n// Splits the handbook (Appendix A) into one item per section; the FAQ section is split per product\n// so each answer is its own retrievable chunk. HANDBOOK is injected by n8n/build_workflows.py.\nconst HANDBOOK = \"## 1. Работно време и контакти\\nПоддръжката работи от понеделник до петък, 09:00–18:00. На запитвания, получени извън работно време, се отговаря в следващия работен ден. Целево време за първи отговор: 1 работен ден; за спешни случаи: 4 работни часа. Телефон: +359 2 000 0000 (измислен). Имейл: support@hometech.example.\\n## 2. Доставка\\nПоръчките се изпращат до 1 работен ден. Доставката в България отнема 1–2 работни дни, в други държави от ЕС – 3–6 работни дни. Всяка поръчка получава номер за проследяване по имейл при изпращането. Ако пратката не е мърдала 5 работни дни, клиентът трябва да се свърже с поддръжката с номера на поръчката; тогава отваряме проверка с куриера, която отнема до 7 работни дни. Доставката е безплатна за поръчки над €50; иначе струва €4.90.\\n## 3. Връщане на стока и пари\\nКлиентът може да върне всеки продукт до 30 дни от датата на покупка без да посочва причина, ако продуктът е комплектен и неповреден. За да започне връщане, клиентът отговаря на имейла от поддръжката с номера на поръчката; ние изпращаме предплатен етикет за връщане. Парите се възстановяват по оригиналния начин на плащане в рамките на 5–7 работни дни след като върнатият продукт пристигне в склада ни. Таксата за доставка не се възстановява, освен ако продуктът е бил дефектен.\\n## 4. Гаранция\\nВсички продукти имат 24-месечна гаранция от датата на покупка. Гаранцията покрива производствени дефекти. Тя не покрива физически повреди (изпускане, пукнатини), повреди от вода или от отваряне на устройството. Гаранционните случаи се проверяват от сервизния ни екип до 10 работни дни; продуктът се ремонтира или заменя. След изтичане на гаранцията предлагаме платен ремонт: таксата за диагностика е €15 и се приспада от цената на ремонта, ако клиентът го приеме.\\n## 5. Фактури\\nФактура се изпраща автоматично по имейл с всяка поръчка. За фирмена фактура при поръчката се въвеждат име на фирмата и ДДС номер; фактурите не могат да се променят по-късно от 5 дни след датата на покупка. Клиентът може да поиска копие на фактура от поддръжката по всяко време.\\n## 6. Често задавани въпроси за продуктите\\nHT Thermo 2 (смарт термостат) показва „No Wi-Fi“: термостатът работи само с Wi-Fi мрежи на 2.4 GHz. Проверете дали рутерът излъчва мрежа на 2.4 GHz, след това задръжте бутона за меню 10 секунди, за да рестартирате настройката на Wi-Fi.\\nHT Cam Outdoor е offline в приложението: проверете захранващия адаптер, след това приближете рутера или добавете Wi-Fi усилвател; камерата има нужда от сигнал поне 2 чертички. Ако остане offline, натиснете бутона за reset за 15 секунди и добавете камерата отново в приложението.\\nHT Plug Mini не се сдвоява: контактът трябва да е в режим на сдвояване (светодиодът мига бързо). Задръжте бутона 6 секунди, докато светодиодът започне да мига бързо, и добавете устройството в приложението до 3 минути.\\nФърмуер на HT Hub: обновленията се инсталират автоматично през нощта между 02:00 и 04:00. По време на обновление устройствата може да са недостъпни до 5 минути.\\n## 7. Тон на комуникация\\nОтговорите са приятелски, кратки (до 150 думи) и на езика на клиента. Обръщаме се към клиента с малкото му име. Никога не обещаваме нещо, което го няма в този наръчник (напр. отстъпки, по-бърза доставка или изключения от срока за връщане). Подпис: „Екипът по поддръжка на HomeTech“.\\n\";\nconst SOURCE = 'hometech-handbook';\n\nconst items = [];\nlet current = null;\nfor (const raw of HANDBOOK.split('\\n')) {\n  const line = raw.trim();\n  if (!line) continue;\n  const h = line.match(/^##\\s+(.*)$/);\n  if (h) {\n    current = { section: h[1], lines: [] };\n    items.push(current);\n  } else if (current) {\n    current.lines.push(line);\n  }\n}\n\nconst out = [];\nfor (const s of items) {\n  if (/^6\\./.test(s.section)) {\n    s.lines.forEach((line, i) => {\n      out.push({ section: s.section, topic: line.split(':')[0], chunk: i + 1, text: `${s.section}\\n${line}`, source: SOURCE });\n    });\n  } else {\n    out.push({ section: s.section, topic: s.section, chunk: 1, text: `${s.section}\\n${s.lines.join('\\n')}`, source: SOURCE });\n  }\n}\n\nreturn out.map((json) => ({ json }));\n"
+      },
+      "id": "43bc2157-56f8-43cb-a94c-d9eafce9f192",
+      "name": "Handbook sections",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        304
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": "kb_documents",
+        "options": {
+          "columnNames": {
+            "values": {
+              "idColumnName": "id",
+              "vectorColumnName": "embedding",
+              "contentColumnName": "content",
+              "metadataColumnName": "metadata"
+            }
+          }
+        }
+      },
+      "id": "0a33d2a7-cc5c-57bf-9562-9929877ab17e",
+      "name": "PGVector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.1,
+      "position": [
+        816,
+        304
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Postgres HomeTech (n8n_app)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-large",
+        "options": {}
+      },
+      "id": "0376593f-1865-40d6-b725-4de9bafd2910",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        736,
+        544
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $json.source }}"
+              },
+              {
+                "name": "section",
+                "value": "={{ $json.section }}"
+              },
+              {
+                "name": "topic",
+                "value": "={{ $json.topic }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "1cc604f9-abea-411f-9b61-5775522d3213",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "options": {}
+      },
+      "id": "8bf7996e-e28c-4050-8537-2a107fce834b",
+      "name": "Recursive Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        736
+      ]
+    }
+  ],
+  "connections": {
+    "Run ingest": {
+      "main": [
+        [
+          {
+            "node": "Delete old handbook chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete old handbook chunks": {
+      "main": [
+        [
+          {
+            "node": "Handbook sections",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handbook sections": {
+      "main": [
+        [
+          {
+            "node": "PGVector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "PGVector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "PGVector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Sofia",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

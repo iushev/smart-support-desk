@@ -1,0 +1,9 @@
+{
+  "name": "smart-support-desk-scripts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "better-auth": "1.7.28",
+    "pg": "8.23.1"
+  }
+}
