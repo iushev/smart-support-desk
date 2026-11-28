@@ -30,7 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <Link href="/track" className="text-slate-600 hover:text-slate-900">
                 Проследи запитване
               </Link>
-              <Link href="/dashboard" className="text-slate-400 hover:text-slate-700">
+              <Link href="/dashboard" prefetch={false} className="text-slate-400 hover:text-slate-700">
                 За служители
               </Link>
             </div>

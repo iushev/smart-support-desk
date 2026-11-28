@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Field } from "@/components/Field";
 
 export function LoginForm({ next }: { next: string }) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,8 +25,10 @@ export function LoginForm({ next }: { next: string }) {
       );
       return;
     }
-    router.replace(next);
-    router.refresh();
+    // Full page load instead of router.replace + router.refresh: the client router may still hold
+    // a prefetched "/dashboard -> /login" redirect from before sign-in, and refresh() can re-render
+    // /login after the replace. A hard navigation sends the new session cookies and drops that cache.
+    window.location.replace(next);
   }
 
   return (

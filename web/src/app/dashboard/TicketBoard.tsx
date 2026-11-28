@@ -168,6 +168,7 @@ export function TicketBoard({ initialTickets }: { initialTickets: Ticket[] }) {
               <li key={t.id}>
                 <Link
                   href={`/dashboard/${t.id}`}
+                  prefetch={false}
                   className={`grid gap-1 px-4 py-3 transition hover:bg-slate-50 md:grid-cols-[7rem_1fr_11rem_9rem_10rem] md:items-center md:gap-4 ${
                     t.urgency === "High" && OPEN_STATUSES.includes(t.status) ? "border-l-4 border-red-600 bg-red-50/60" : "border-l-4 border-transparent"
                   } ${flash === t.id ? "bg-amber-50" : ""}`}
