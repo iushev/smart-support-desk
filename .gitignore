@@ -4,3 +4,5 @@
 !.env.example
 docs/.~lock.*
 node_modules/
+.vercel
+.env*
